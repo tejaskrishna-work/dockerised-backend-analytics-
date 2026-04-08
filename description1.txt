@@ -1,0 +1,294 @@
+Great — this is the most important step for interviews + deep understanding.
+I’ll give you a clean, structured, complete breakdown of your project at its current state.
+
+? PROJECT OVERVIEW
+You built a Behavior Analytics Platform (like Mixpanel / Amplitude)
+What it does:
+    • Tracks user actions (events)
+    • Stores them
+    • Converts them into analytics:
+        ? DAU
+        ? Funnels
+        ? Retention (cohorts)
+        ? Event trends
+
+? SYSTEM ARCHITECTURE
+Browser (UI)
+   ?
+analytics.js (tracking SDK)
+   ?
+/api/track (ecommerce proxy)
+   ?
+Backend (/api/v1/events)
+   ?
+MongoDB (events collection)
+   ?
+Analytics APIs
+   ?
+(Postman / future dashboard)
+
+? PROJECT STRUCTURE
+1. Ecommerce (Producer Client)
+ecommerce-demo/
+??? public/
+?   ??? index.html
+?   ??? js/
+?   ?   ??? app.js
+?   ?   ??? analytics.js
+??? src/
+?   ??? server.js
+?   ??? data/products.js
+??? .env
+Responsibilities
+analytics.js
+    • generates events
+    • adds:
+        ? userId
+        ? sessionId
+        ? timestamp
+    • sends:
+fetch("/api/track")
+
+app.js
+    • UI logic
+    • triggers events:
+        ? view_home
+        ? add_to_cart
+        ? purchase_completed
+
+server.js
+    • Express server
+    • serves frontend
+    • provides:
+        ? /api/products
+        ? /api/track (proxy)
+Proxy logic:
+/api/track ? forwards ? backend /api/v1/events
+
+2. Backend (Analytics Engine)
+backend/
+??? src/
+?   ??? controllers/
+?   ??? services/
+?   ??? models/
+?   ??? routes/
+?   ??? middlewares/
+?   ??? config/
+?   ??? utils/
+
+Core Modules
+Auth
+    • register/login
+    • JWT token
+Project
+    • creates project
+    • generates API key
+Events
+    • ingestion endpoint
+Analytics
+    • calculates metrics
+
+? COMPLETE FLOW (IMPORTANT)
+Example: “Add to Cart”
+Step 1 — User clicks button
+app.js
+track("add_to_cart", {...})
+
+Step 2 — analytics.js
+Creates event:
+{
+  "eventName": "add_to_cart",
+  "userId": "guest_xxx",
+  "sessionId": "sess_xxx",
+  "timestamp": "...",
+  "properties": {...}
+}
+Sends to:
+POST /api/track
+
+Step 3 — ecommerce proxy (server.js)
+Receives request:
+POST /api/track
+Adds:
+x-api-key: sk_proj_xxx
+Forwards to:
+POST http://127.0.0.1:5000/api/v1/events
+
+Step 4 — backend (event.routes.js)
+Passes through:
+API key middleware
+
+Step 5 — API key middleware
+Validates:
+    • key exists
+    • not revoked
+    • not expired
+
+Step 6 — controller (event.controller.js)
+Calls:
+event.service.js
+
+Step 7 — service
+Stores in MongoDB:
+behavior_analytics.events
+
+Final
+Event is persisted.
+
+? ANALYTICS FLOW
+Example: DAU
+Request:
+GET /api/v1/analytics/:projectId/users/dau
+
+Controller ? Service
+Aggregation:
+group by date
+count unique userId
+
+Response:
+{
+  "date": "2026-04-06",
+  "dau": 1
+}
+
+? POSTMAN WORKFLOW (VERY IMPORTANT)
+1. Register
+Input
+{
+  "name": "Test User",
+  "email": "testuser@example.com",
+  "password": "test1234"
+}
+Output
+    • user created
+    • accessToken
+
+2. Login
+Input
+{
+  "email": "...",
+  "password": "..."
+}
+Output
+    • accessToken (JWT)
+? used for protected routes
+
+3. Create Project
+Header
+Authorization: Bearer <token>
+Input
+{
+  "name": "Ecommerce Demo Project"
+}
+Output
+{
+  "apiKey": "sk_proj_xxx"
+}
+? used for ingestion
+
+4. Send Event (via ecommerce)
+Input (auto)
+eventName + userId + sessionId
+Output
+    • success / silent
+
+5. Overview
+Input
+GET /analytics/:projectId/overview
+Output
+totalEvents
+uniqueUsers
+sessions
+
+6. Top Events
+Output
+[{ eventName, count }]
+
+7. Timeseries
+Output
+[{ date, count }]
+
+8. DAU
+Output
+[{ date, dau }]
+
+9. Retention
+Output
+cohort + retention %
+
+10. Funnel
+Input
+steps: ["view_home", ..., "purchase"]
+Output
+conversion %, drop-off
+
+? AUTH SYSTEM (IMPORTANT)
+Two systems:
+1. API Key
+    • used by ecommerce
+    • header:
+x-api-key
+2. JWT Token
+    • used by dashboard/Postman
+    • header:
+Authorization: Bearer token
+
+?? KEY DEBUG LESSONS YOU LEARNED
+1. Port 6000 blocked
+Browsers block unsafe ports ? changed to 3000
+
+2. ECONNREFUSED
+Backend not running ? proxy failed
+
+3. Invalid API key
+Wrong project key ? fixed via project creation
+
+4. Token mismatch
+Different JWT secrets ? fixed
+
+5. DB confusion
+Wrong DB name ? fixed via MONGO_URI
+
+? IMPORTANT CONCEPTS (INTERVIEW GOLD)
+1. Event-driven analytics
+    • everything is an event
+    • flexible system
+
+2. Decoupled ingestion
+    • frontend doesn't know backend
+    • proxy layer in between
+
+3. Aggregation vs Raw Data
+    • raw events ? stored
+    • analytics ? computed
+
+4. Funnel logic
+    • sequential filtering
+    • conversion tracking
+
+5. Cohort analysis
+    • group users by first event date
+    • track retention
+
+? FINAL STATE
+You built:
+Production-grade Analytics Backend + Tracking Client
+
+? OPTIONAL IMPROVEMENTS (future)
+    • MAU / WAU
+    • segmentation (device, country)
+    • Redis caching
+    • dashboard UI
+    • background aggregation (worker)
+
+? BEST WAY TO EXPLAIN THIS PROJECT (resume/interview)
+Built a full-stack behavior analytics system that tracks user events, processes them via a Node.js backend, and computes metrics such as DAU, funnels, and retention cohorts using MongoDB aggregations.
+
+If you want next:
+? I can convert this into:
+    • resume bullet points
+    • interview answers
+    • system design explanation
+    • OR dashboard UI
+Just tell ?
+
